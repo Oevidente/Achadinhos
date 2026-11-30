@@ -1,3 +1,4 @@
+import type { PoliticaPermanencia } from '../types/configuracao';
 import {
   CATEGORIAS_PRODUTO,
   type CategoriaProduto,
@@ -34,7 +35,8 @@ export interface FiltrosVitrine {
 
 export function obterPlataformasFiltro(
   produtos: readonly Produto[],
-  referencia: Date = new Date()
+  referencia: Date = new Date(),
+  politicaPermanencia?: PoliticaPermanencia | null
 ): Plataforma[] {
   const resultado: Plataforma[] = [...PLATAFORMAS_PRINCIPAIS_VITRINE];
   const jaIncluidas = new Set<Plataforma>(resultado);
@@ -42,7 +44,7 @@ export function obterPlataformasFiltro(
   for (const produto of produtos) {
     if (
       produto.status === 'ativo' &&
-      !produtoEstaExpirado(produto, referencia) &&
+      !produtoEstaExpirado(produto, referencia, politicaPermanencia) &&
       !isPlataformaOculta(produto.plataforma) &&
       !jaIncluidas.has(produto.plataforma)
     ) {
@@ -61,14 +63,15 @@ export function obterCategoriasVitrine(): readonly CategoriaProduto[] {
 export function filtrarEOrdenarVitrine(
   produtos: readonly Produto[],
   filtros: FiltrosVitrine,
-  referencia: Date = new Date()
+  referencia: Date = new Date(),
+  politicaPermanencia?: PoliticaPermanencia | null
 ): Produto[] {
   const termo = filtros.busca.trim().toLowerCase();
   const categoriaFiltro = filtros.categoria ?? 'todas';
 
   const filtrados = produtos.filter((produto) => {
     if (produto.status !== 'ativo') return false;
-    if (produtoEstaExpirado(produto, referencia)) return false;
+    if (produtoEstaExpirado(produto, referencia, politicaPermanencia)) return false;
     if (isPlataformaOculta(produto.plataforma)) return false;
     if (filtros.plataforma !== 'todas' && produto.plataforma !== filtros.plataforma) {
       return false;

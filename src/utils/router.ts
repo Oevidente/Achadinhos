@@ -4,7 +4,8 @@ export type AppRoute =
   | { name: 'admin_login' }
   | { name: 'admin_list' }
   | { name: 'admin_new' }
-  | { name: 'admin_edit'; id: string };
+  | { name: 'admin_edit'; id: string }
+  | { name: 'admin_settings' };
 
 export function normalizarBasePath(base: string = '/'): string {
   const limpo = base.trim();
@@ -60,6 +61,9 @@ export function parseRoute(pathname: string): AppRoute {
   if (path === '/admin/novo') {
     return { name: 'admin_new' };
   }
+  if (path === '/admin/configuracoes') {
+    return { name: 'admin_settings' };
+  }
   if (path.startsWith('/admin/editar/')) {
     const idBruto = path.slice('/admin/editar/'.length);
     const id = decodeURIComponent(idBruto).trim();
@@ -78,6 +82,7 @@ export function isAdminProtectedRoute(route: AppRoute): boolean {
   return (
     route.name === 'admin_list' ||
     route.name === 'admin_new' ||
-    route.name === 'admin_edit'
+    route.name === 'admin_edit' ||
+    route.name === 'admin_settings'
   );
 }

@@ -22,12 +22,14 @@ import {
   extrairDadosDoLink,
   type ExtratorResultado,
 } from '../services/extratorService';
+import { obterConfiguracaoSite } from '../services/configuracoesService';
 import {
   atualizarPrecoRevalidado,
   atualizarProduto,
   excluirProduto,
   listarProdutos,
 } from '../services/produtosService';
+import type { ConfiguracaoSite } from '../types/configuracao';
 import {
   CATEGORIAS_PRODUTO,
   STATUS_PRODUTO,
@@ -73,8 +75,11 @@ function corTextoPlataforma(plataforma: Plataforma): string {
   return '#FFFFFF';
 }
 
-function labelStatus(produto: Produto): { texto: string; classe: string } {
-  if (produto.status === 'ativo' && produtoEstaExpirado(produto)) {
+function labelStatus(
+  produto: Produto,
+  configSite?: ConfiguracaoSite | null
+): { texto: string; classe: string } {
+  if (produto.status === 'ativo' && produtoEstaExpirado(produto, new Date(), configSite)) {
     return { texto: 'Vencido', classe: 'text-red-400' };
   }
   if (produto.status === 'ativo') {
@@ -136,13 +141,18 @@ export function AdminProdutosPage({ onNavigate, onToast }: AdminProdutosPageProp
   const [progressoLote, setProgressoLote] = useState<ProgressoLote | null>(null);
   const cancelarLoteRef = useRef(false);
   const [configExtratorAberta, setConfigExtratorAberta] = useState(false);
+  const [configSite, setConfigSite] = useState<ConfiguracaoSite | null>(null);
 
   const carregarProdutos = useCallback(async () => {
     setCarregando(true);
     setErroCarregamento(null);
     try {
-      const lista = await listarProdutos(100);
+      const [lista, config] = await Promise.all([
+        listarProdutos(100),
+        obterConfiguracaoSite(),
+      ]);
       setProdutos(lista);
+      setConfigSite(config);
     } catch {
       setErroCarregamento('Não foi possível carregar os produtos. Verifique sua conexão.');
       onToast('erro', 'Não foi possível carregar os produtos. Verifique sua conexão.');
@@ -171,8 +181,8 @@ export function AdminProdutosPage({ onNavigate, onToast }: AdminProdutosPageProp
   );
 
   const produtosAtivosValidos = useMemo(
-    () => produtos.filter((p) => p.status === 'ativo' && !produtoEstaExpirado(p)),
-    [produtos]
+    () => produtos.filter((p) => p.status === 'ativo' && !produtoEstaExpirado(p, new Date(), configSite)),
+    [produtos, configSite]
   );
 
   const alterarStatus = async (produto: Produto, novoStatus: StatusProduto) => {
@@ -394,6 +404,20 @@ export function AdminProdutosPage({ onNavigate, onToast }: AdminProdutosPageProp
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('/admin/configuracoes')}
+            disabled={loteEmExecucao}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#1E2A20] bg-[#0F1410] hover:bg-[#172119] text-sm font-medium text-slate-200 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            <Clock className="w-4 h-4 text-[#22C55E]" />
+            <span>
+              {configSite?.limitarPermanenciaAtivo
+                ? `Permanência: ${configSite.tempoMaximoHoras}h`
+                : 'Configurações'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setConfigExtratorAberta(true)}
@@ -682,7 +706,7 @@ export function AdminProdutosPage({ onNavigate, onToast }: AdminProdutosPageProp
                 {produtosFiltrados.map((produto) => {
                   const plat =
                     PLATAFORMAS_CONFIG[produto.plataforma] ?? PLATAFORMAS_CONFIG.outra;
-                  const statusInfo = labelStatus(produto);
+                  const statusInfo = labelStatus(produto, configSite);
                   const ocupado =
                     processandoId === produto.id ||
                     destacandoId === produto.id ||
@@ -882,7 +906,7 @@ export function AdminProdutosPage({ onNavigate, onToast }: AdminProdutosPageProp
             {produtosFiltrados.map((produto) => {
               const plat =
                 PLATAFORMAS_CONFIG[produto.plataforma] ?? PLATAFORMAS_CONFIG.outra;
-              const statusInfo = labelStatus(produto);
+              const statusInfo = labelStatus(produto, configSite);
               const ocupado =
                 processandoId === produto.id ||
                 destacandoId === produto.id ||

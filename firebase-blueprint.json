@@ -140,6 +140,31 @@
         "criadoEm",
         "atualizadoEm"
       ]
+    },
+    "ConfiguracaoSite": {
+      "title": "ConfiguracaoSite",
+      "description": "Configurações gerais da vitrine pública definidas pelo administrador.",
+      "type": "object",
+      "properties": {
+        "limitarPermanenciaAtivo": {
+          "type": "boolean",
+          "description": "Ativa ou desativa a expiração automática de ofertas por tempo máximo de permanência."
+        },
+        "tempoMaximoHoras": {
+          "type": "number",
+          "description": "Tempo máximo de permanência da oferta na vitrine em horas (entre 1 e 48 horas, máximo 2 dias)."
+        },
+        "atualizadoEm": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp da última atualização definido via serverTimestamp()."
+        }
+      },
+      "required": [
+        "limitarPermanenciaAtivo",
+        "tempoMaximoHoras",
+        "atualizadoEm"
+      ]
     }
   },
   "firestore": {
@@ -148,6 +173,12 @@
         "$ref": "#/entities/Produto"
       },
       "description": "Coleção principal de produtos em promoção. Leitura pública e escrita exclusiva de administradores autenticados."
+    },
+    "/configuracoes/{configId}": {
+      "schema": {
+        "$ref": "#/entities/ConfiguracaoSite"
+      },
+      "description": "Documento único de configurações gerais do site (/configuracoes/geral). Leitura pública do documento 'geral' e escrita exclusiva de administradores autenticados."
     }
   }
 }

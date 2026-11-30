@@ -1,5 +1,7 @@
+import type { PoliticaPermanencia } from '../types/configuracao';
 import type { CategoriaProduto, Plataforma, Produto, StatusProduto } from '../types/produto';
 import { normalizarCategoria, obterCategoriaEfetiva } from './categorias';
+import { produtoExcedeuPermanencia } from './configuracaoSite';
 import { normalizarValidoAte, PRODUTO_LIMITES } from './produtoValidation';
 
 export interface ProdutoFormState {
@@ -273,15 +275,18 @@ export function obterDataHojeIsoLocal(referencia: Date = new Date()): string {
 }
 
 export function produtoEstaExpirado(
-  produto: Pick<Produto, 'status' | 'validoAte'>,
-  referencia: Date = new Date()
+  produto: Pick<Produto, 'status' | 'validoAte'> & Partial<Pick<Produto, 'criadoEm'>>,
+  referencia: Date = new Date(),
+  politicaPermanencia?: PoliticaPermanencia | null
 ): boolean {
   if (produto.status === 'expirado') return true;
   const validoAte = produto.validoAte?.trim();
-  if (!validoAte || !PRODUTO_LIMITES.DATA_ISO_REGEX.test(validoAte)) {
-    return false;
+  if (validoAte && PRODUTO_LIMITES.DATA_ISO_REGEX.test(validoAte)) {
+    if (validoAte < obterDataHojeIsoLocal(referencia)) {
+      return true;
+    }
   }
-  return validoAte < obterDataHojeIsoLocal(referencia);
+  return produtoExcedeuPermanencia(produto, politicaPermanencia, referencia);
 }
 
 export function formatarDataIsoBr(valor: string | null | undefined): string {

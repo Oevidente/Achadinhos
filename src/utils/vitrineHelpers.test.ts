@@ -215,3 +215,42 @@ test('filtrarEOrdenarVitrine filtra por categoria (explícita e automática) e b
     ['ps5']
   );
 });
+
+test('filtrarEOrdenarVitrine e obterPlataformasFiltro respeitam limite máximo de permanência (até 2 dias)', () => {
+  const agora = new Date('2026-11-30T12:00:00Z');
+  const recente = baseProduto({
+    id: 'recente',
+    plataforma: 'shopee',
+    criadoEm: new Date('2026-11-29T18:00:00Z'), // 18h atrás
+  });
+  const antiga = baseProduto({
+    id: 'antiga',
+    plataforma: 'kabum',
+    criadoEm: new Date('2026-11-28T06:00:00Z'), // 54h atrás (> 48h)
+  });
+
+  const politicaAtiva = {
+    limitarPermanenciaAtivo: true,
+    tempoMaximoHoras: 48,
+  };
+
+  const visiveis = filtrarEOrdenarVitrine(
+    [recente, antiga],
+    {
+      busca: '',
+      plataforma: 'todas',
+      ordenacao: 'mais_recentes',
+    },
+    agora,
+    politicaAtiva
+  );
+
+  assert.deepEqual(
+    visiveis.map((p) => p.id),
+    ['recente']
+  );
+
+  const chips = obterPlataformasFiltro([recente, antiga], agora, politicaAtiva);
+  assert.equal(chips.includes('kabum'), false);
+});
+

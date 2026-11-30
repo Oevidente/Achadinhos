@@ -13,7 +13,11 @@
 3. **Temporal & Immutability Integrity**:
    - `criadoEm` and `atualizadoEm` must equal `request.time` on `create`.
    - On `update`, `criadoEm` is immutable (`incoming().criadoEm == existing().criadoEm`) and `atualizadoEm == request.time`.
-4. **Default Deny Everywhere Else**:
+4. **Public Read / Admin-Only Write on `/configuracoes/geral`**:
+   - Visitors and admins may read (`get`) only the singleton document `/configuracoes/geral`; `list` and `delete` are denied (`false`).
+   - Only verified admins (`isAdmin()`) may `create` or `update` `/configuracoes/geral`.
+   - Strict schema enforcement: only `['limitarPermanenciaAtivo', 'tempoMaximoHoras', 'atualizadoEm']` allowed, `limitarPermanenciaAtivo` must be `bool`, `tempoMaximoHoras` must be an integer between `1` and `48` (max 2 days), and `atualizadoEm == request.time`.
+5. **Default Deny Everywhere Else**:
    - All other collections and paths are explicitly denied (`allow read, write: if false`).
 
 ## 2. The "Dirty Dozen" Payloads (Expected: `PERMISSION_DENIED`)
@@ -29,4 +33,5 @@
 9. **Client-Forged Timestamp on Create**: Admin attempts `create` with backdated `criadoEm` instead of `request.time`.
 10. **Mutating `criadoEm` on Update**: Admin attempts `update` changing `criadoEm`.
 11. **Type Poisoning on Update**: Admin attempts `update` setting `destaque: "sim"` instead of boolean.
-12. **Write to Locked Collection**: Any user (even admin) attempts `read` or `write` on `/configuracoes/secret` or `/usuarios/u1`.
+12. **Out-of-Bounds Permanence Config**: Admin attempts `create`/`update` on `/configuracoes/geral` with `tempoMaximoHoras: 72` (> 48h), `tempoMaximoHoras: 0`, or non-admin writes to `/configuracoes/geral` or `/configuracoes/outro`.
+13. **Write to Locked Collection**: Any user (even admin) attempts `read` or `write` on `/usuarios/u1`.

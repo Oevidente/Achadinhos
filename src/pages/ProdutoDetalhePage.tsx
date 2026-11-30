@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { WhatsAppBanner } from '../components/WhatsAppBanner';
+import { obterConfiguracaoSite } from '../services/configuracoesService';
 import { buscarProduto, registrarCliqueProduto } from '../services/produtosService';
+import type { ConfiguracaoSite } from '../types/configuracao';
 import type { Plataforma, Produto } from '../types/produto';
 import {
   calcularDescontoPercentual,
@@ -55,6 +57,7 @@ export function ProdutoDetalhePage({
   onToast,
 }: ProdutoDetalhePageProps) {
   const [produto, setProduto] = useState<Produto | null>(null);
+  const [configSite, setConfigSite] = useState<ConfiguracaoSite | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erroRede, setErroRede] = useState<string | null>(null);
   const [imgErro, setImgErro] = useState(false);
@@ -66,8 +69,12 @@ export function ProdutoDetalhePage({
     setErroRede(null);
     setImgErro(false);
     try {
-      const encontrado = await buscarProduto(produtoId);
+      const [encontrado, config] = await Promise.all([
+        buscarProduto(produtoId),
+        obterConfiguracaoSite(),
+      ]);
       setProduto(encontrado);
+      setConfigSite(config);
     } catch (error) {
       const msg = error instanceof Error ? error.message.toLowerCase() : '';
       if (msg.includes('invalid') || msg.includes('inválido')) {
@@ -127,7 +134,7 @@ export function ProdutoDetalhePage({
         priceCurrency: produto.moeda || 'BRL',
         price: produto.precoAtual,
         availability:
-          produto.status === 'ativo' && !produtoEstaExpirado(produto)
+          produto.status === 'ativo' && !produtoEstaExpirado(produto, new Date(), configSite)
             ? 'https://schema.org/InStock'
             : 'https://schema.org/OutOfStock',
         url: window.location.href,
@@ -142,7 +149,7 @@ export function ProdutoDetalhePage({
       const existente = document.getElementById(scriptId);
       if (existente) existente.remove();
     };
-  }, [produto]);
+  }, [produto, configSite]);
 
   const handleCopiarLink = async () => {
     try {
@@ -169,7 +176,7 @@ export function ProdutoDetalhePage({
   const indisponivel =
     produto !== null &&
     (produto.status !== 'ativo' ||
-      produtoEstaExpirado(produto) ||
+      produtoEstaExpirado(produto, new Date(), configSite) ||
       isPlataformaOculta(produto.plataforma));
 
   const plat = produto

@@ -13,6 +13,7 @@ test('parseRoute resolve todas as rotas do painel ADM e raiz', () => {
   assert.deepEqual(parseRoute('/admin/'), { name: 'admin_list' });
   assert.deepEqual(parseRoute('/admin/login'), { name: 'admin_login' });
   assert.deepEqual(parseRoute('/admin/novo'), { name: 'admin_new' });
+  assert.deepEqual(parseRoute('/admin/configuracoes'), { name: 'admin_settings' });
   assert.deepEqual(parseRoute('/p/prod_abc'), {
     name: 'produto_detalhe',
     id: 'prod_abc',
@@ -29,6 +30,7 @@ test('isAdminProtectedRoute protege apenas rotas internas do painel ADM', () => 
   assert.equal(isAdminProtectedRoute(parseRoute('/admin/login')), false);
   assert.equal(isAdminProtectedRoute(parseRoute('/admin')), true);
   assert.equal(isAdminProtectedRoute(parseRoute('/admin/novo')), true);
+  assert.equal(isAdminProtectedRoute(parseRoute('/admin/configuracoes')), true);
   assert.equal(isAdminProtectedRoute(parseRoute('/admin/editar/abc')), true);
 });
 

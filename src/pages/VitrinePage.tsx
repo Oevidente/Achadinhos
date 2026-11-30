@@ -23,9 +23,12 @@ import { BrandLogo } from '../components/BrandLogo';
 import { CardProduto } from '../components/CardProduto';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { WhatsAppBanner } from '../components/WhatsAppBanner';
+import { obterConfiguracaoSite } from '../services/configuracoesService';
 import { listarProdutosAtivosPaginado } from '../services/produtosService';
+import type { ConfiguracaoSite } from '../types/configuracao';
 import type { CategoriaProduto, Plataforma, Produto } from '../types/produto';
 import { CATEGORIAS_CONFIG } from '../utils/categorias';
+import { produtoExcedeuPermanencia } from '../utils/configuracaoSite';
 import { selecionarDestaquesVitrine } from '../utils/destaquesInteligentes';
 import { PLATAFORMAS_CONFIG } from '../utils/plataformas';
 import { comBasePath } from '../utils/router';
@@ -73,6 +76,7 @@ export function VitrinePage({ onNavigate }: VitrinePageProps) {
   const [carregandoInicial, setCarregandoInicial] = useState(true);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [configSite, setConfigSite] = useState<ConfiguracaoSite | null>(null);
 
   const [busca, setBusca] = useState('');
   const [plataformaSelecionada, setPlataformaSelecionada] = useState<'todas' | Plataforma>('todas');
@@ -81,14 +85,32 @@ export function VitrinePage({ onNavigate }: VitrinePageProps) {
   );
   const [ordenacao, setOrdenacao] = useState<OrdenacaoVitrine>('mais_recentes');
 
+  const verificarTemMaisComPermanencia = useCallback(
+    (itens: Produto[], temMaisPagina: boolean, config: ConfiguracaoSite | null) => {
+      if (!temMaisPagina) return false;
+      if (config?.limitarPermanenciaAtivo && itens.length > 0) {
+        const ultimo = itens[itens.length - 1];
+        if (produtoExcedeuPermanencia(ultimo, config)) {
+          return false;
+        }
+      }
+      return true;
+    },
+    []
+  );
+
   const carregarPrimeiraPagina = useCallback(async () => {
     setCarregandoInicial(true);
     setErro(null);
     try {
-      const pagina = await listarProdutosAtivosPaginado({ tamanhoPagina: 24 });
+      const [pagina, config] = await Promise.all([
+        listarProdutosAtivosPaginado({ tamanhoPagina: 24 }),
+        obterConfiguracaoSite(),
+      ]);
+      setConfigSite(config);
       setProdutos(pagina.itens);
       setCursor(pagina.ultimoCursor);
-      setTemMais(pagina.temMais);
+      setTemMais(verificarTemMaisComPermanencia(pagina.itens, pagina.temMais, config));
     } catch {
       setErro(
         'Não foi possível carregar as ofertas no momento. Verifique sua conexão e tente novamente.'
@@ -96,7 +118,7 @@ export function VitrinePage({ onNavigate }: VitrinePageProps) {
     } finally {
       setCarregandoInicial(false);
     }
-  }, []);
+  }, [verificarTemMaisComPermanencia]);
 
   useEffect(() => {
     void carregarPrimeiraPagina();
@@ -116,7 +138,7 @@ export function VitrinePage({ onNavigate }: VitrinePageProps) {
         return [...prev, ...novos];
       });
       setCursor(pagina.ultimoCursor);
-      setTemMais(pagina.temMais);
+      setTemMais(verificarTemMaisComPermanencia(pagina.itens, pagina.temMais, configSite));
     } catch {
       setErro('Não foi possível carregar mais ofertas. Verifique sua conexão.');
     } finally {
@@ -124,18 +146,26 @@ export function VitrinePage({ onNavigate }: VitrinePageProps) {
     }
   };
 
-  const plataformasChips = useMemo(() => obterPlataformasFiltro(produtos), [produtos]);
+  const plataformasChips = useMemo(
+    () => obterPlataformasFiltro(produtos, new Date(), configSite),
+    [produtos, configSite]
+  );
   const categoriasChips = useMemo(() => obterCategoriasVitrine(), []);
 
   const produtosVisiveis = useMemo(
     () =>
-      filtrarEOrdenarVitrine(produtos, {
-        busca,
-        plataforma: plataformaSelecionada,
-        categoria: categoriaSelecionada,
-        ordenacao,
-      }),
-    [produtos, busca, plataformaSelecionada, categoriaSelecionada, ordenacao]
+      filtrarEOrdenarVitrine(
+        produtos,
+        {
+          busca,
+          plataforma: plataformaSelecionada,
+          categoria: categoriaSelecionada,
+          ordenacao,
+        },
+        new Date(),
+        configSite
+      ),
+    [produtos, busca, plataformaSelecionada, categoriaSelecionada, ordenacao, configSite]
   );
 
   const temFiltroAtivo =

@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ToastContainer, type ToastItem } from './components/ToastContainer';
 import { ADMIN_EMAILS } from './config';
+import { AdminConfiguracoesPage } from './pages/AdminConfiguracoesPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminProdutoFormPage } from './pages/AdminProdutoFormPage';
 import { AdminProdutosPage } from './pages/AdminProdutosPage';
@@ -197,6 +198,9 @@ export default function App() {
             onNavigate={(path) => navigate(path)}
             onToast={adicionarToast}
           />
+        )}
+        {route.name === 'admin_settings' && (
+          <AdminConfiguracoesPage onToast={adicionarToast} />
         )}
       </AdminLayout>
     );

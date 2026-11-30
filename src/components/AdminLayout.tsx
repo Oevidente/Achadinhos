@@ -90,6 +90,16 @@ export function AdminLayout({
             >
               Novo produto
             </a>
+            <a
+              href={comBasePath('/admin/configuracoes', import.meta.env.BASE_URL)}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/admin/configuracoes');
+              }}
+              className={linkClass(route.name === 'admin_settings')}
+            >
+              Configurações
+            </a>
           </nav>
         </div>
       </header>

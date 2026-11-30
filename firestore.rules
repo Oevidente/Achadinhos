@@ -136,6 +136,24 @@ service cloud.firestore {
       data.atualizadoEm is timestamp;
     }
 
+    function isValidConfiguracaoSite(data) {
+      return data.keys().hasAll([
+        'limitarPermanenciaAtivo',
+        'tempoMaximoHoras',
+        'atualizadoEm'
+      ]) &&
+      data.keys().hasOnly([
+        'limitarPermanenciaAtivo',
+        'tempoMaximoHoras',
+        'atualizadoEm'
+      ]) &&
+      data.limitarPermanenciaAtivo is bool &&
+      data.tempoMaximoHoras is int &&
+      data.tempoMaximoHoras >= 1 &&
+      data.tempoMaximoHoras <= 48 &&
+      data.atualizadoEm is timestamp;
+    }
+
     match /produtos/{produtoId} {
       // Leitura pública para visitantes e administradores
       allow get: if isValidId(produtoId);
@@ -183,6 +201,30 @@ service cloud.firestore {
       );
 
       allow delete: if isAdmin() && isValidId(produtoId);
+    }
+
+    match /configuracoes/{configId} {
+      allow get: if isValidId(configId) && configId == 'geral';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'geral' &&
+        isValidConfiguracaoSite(incoming()) &&
+        incoming().atualizadoEm == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'geral' &&
+        isValidConfiguracaoSite(incoming()) &&
+        incoming().atualizadoEm == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'limitarPermanenciaAtivo',
+          'tempoMaximoHoras',
+          'atualizadoEm'
+        ]);
+
+      allow delete: if false;
     }
   }
 }
