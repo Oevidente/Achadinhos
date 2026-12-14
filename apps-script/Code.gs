@@ -236,7 +236,7 @@ function doGet(e) {
           html,
           plataformaInicial
         );
-        var ehCaptcha = html.length < 200 || detectarBloqueioCaptcha_(html);
+        var ehCaptcha = (html.length < 200 || detectarBloqueioCaptcha_(html)) && !extrairOgInfoDeUrls_(tentativa.urlsVisitadas || []).titulo;
 
         var candidato = ehCaptcha
           ? null
@@ -260,7 +260,7 @@ function doGet(e) {
           bloqueadoPorCaptcha = true;
         }
       } else {
-        resultadoBusca = tentativa;
+        resultadoBusca = tentativa; if (plataformaInicial === 'tiktok_shop') { var ogResgate = extrairOgInfoDeUrls_(tentativa.urlsVisitadas || []); if (ogResgate.titulo) { extraido = extrairMetadadosProduto_('', 'tiktok_shop', tentativa.urlsVisitadas); break; } }
       }
     }
 
@@ -557,7 +557,7 @@ function extrairMetadadosProduto_(html, plataforma, urlsVisitadas) {
     urlsVisitadas && urlsVisitadas.length > 0 ? urlsVisitadas[urlsVisitadas.length - 1] : '';
 
   // 0. Extração específica por plataforma (maior precisão)
-  if (plataforma === 'tiktok_shop') {
+  if (plataforma === 'tiktok_shop' || extrairOgInfoDeUrls_(urlsVisitadas || []).titulo) {
     var infoTikTok = extrairOgInfoDeUrls_(urlsVisitadas || []);
     if (infoTikTok.titulo) titulo = infoTikTok.titulo;
     if (infoTikTok.imagemUrl) imagemUrl = infoTikTok.imagemUrl;
